@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape Road - 3D Racing Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #808080 50%, #505050 100%);
+            cursor: none;
+        }
+
+        .game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .score-display {
+            background: rgba(0,0,0,0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .health-bar {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 250px;
+        }
+
+        .health-label {
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .health-container {
+            width: 100%;
+            height: 30px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid rgba(255,255,255,0.3);
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0000, #ff6b00, #00ff00);
+            transition: width 0.3s ease;
+            width: 100%;
+        }
+
+        .minimap {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 200px;
+            height: 200px;
+            background: rgba(0,0,0,0.8);
+            border: 3px solid rgba(255,255,255,0.5);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #minimapCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .speed-meter {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, rgba(0,0,0,0.9), rgba(0,0,0,0.7));
+            border-radius: 50%;
+            border: 5px solid rgba(255,255,255,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .speed-value {
+            color: #00ff00;
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .speed-label {
+            position: absolute;
+            bottom: 25px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .start-screen, .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(0,0,0,0.95), rgba(30,30,60,0.95));
+            pointer-events: all;
+            z-index: 100;
+        }
+
+        .title {
+            font-size: 72px;
+            color: #fff;
+            text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff;
+            margin-bottom: 20px;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff; }
+            50% { text-shadow: 0 0 30px #00ffff, 0 0 60px #00ffff, 0 0 80px #00ffff; }
+        }
+
+        .subtitle {
+            font-size: 24px;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            padding: 20px 50px;
+            font-size: 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
+            pointer-events: all;
+        }
+
+        .btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.7);
+        }
+
+        .controls {
+            margin-top: 40px;
+            color: white;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .control-key {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 2px solid rgba(255,255,255,0.4);
+        }
+
+        .game-over-stats {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            color: white;
+            font-size: 22px;
+            margin: 10px 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .power-up-notification {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,255,0,0.9);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 10px;
+            font-size: 28px;
+            font-weight: bold;
+            animation: powerUpPulse 0.5s ease-in-out;
+            pointer-events: none;
+            z-index: 200;
+        }
+
+        @keyframes powerUpPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        .combo-display {
+            position: absolute;
+            top: 120px;
+            left: 20px;
+            color: #ffff00;
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8), 0 0 10px #ffff00;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div class="game-ui">
+        <div class="hud">
+            <div class="score-display">Score: <span id="score">0</span></div>
+            <div class="score-display">Distance: <span id="distance">0</span>m</div>
+            <div class="score-display">Police: <span id="police">0</span></div>
+        </div>
+        
+        <div class="combo-display hidden" id="comboDisplay">
+            COMBO x<span id="comboValue">1</span>
+        </div>
+        
+        <div class="health-bar">
+            <div class="health-label">VEHICLE HEALTH</div>
+            <div class="health-container">
+                <div class="health-fill" id="healthFill"></div>
+            </div>
+        </div>
+        
+        <div class="speed-meter">
+            <span class="speed-value" id="speedValue">0</span>
+            <span class="speed-label">KM/H</span>
+        </div>
+        
+        <div class="minimap">
+            <canvas id="minimapCanvas" width="200" height="200"></canvas>
+        </div>
+    </div>
+
+    <div class="start-screen" id="startScreen">
+        <h1 class="title">ESCAPE ROAD</h1>
+        <p class="subtitle">Outrun the police in this high-speed chase!</p>
+        <button class="btn" id="startBtn">START GAME</button>
+        <div class="controls">
+            <div><span class="control-key">←</span> <span class="control-key">→</span> Steer</div>
+            <div><span class="control-key">↑</span> Accelerate</div>
+            <div><span class="control-key">↓</span> Brake</div>
+            <div><span class="control-key">SPACE</span> Handbrake</div>
+        </div>
+    </div>
+
+    <div class="game-over-screen hidden" id="gameOverScreen">
+        <h1 class="title">GAME OVER</h1>
+        <div class="game-over-stats">
+            <div class="stat-item">Final Score: <span id="finalScore">0</span></div>
+            <div class="stat-item">Distance: <span id="finalDistance">0</span>m</div>
+            <div class="stat-item">Police Dodged: <span id="finalPolice">0</span></div>
+        </div>
+        <button class="btn" id="restartBtn">PLAY AGAIN</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const minimapCtx = minimapCanvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const game = {
+            state: 'menu',
+            score: 0,
+            distance: 0,
+            health: 100,
+            speed: 0,
+            maxSpeed: 200,
+            acceleration: 0.5,
+            deceleration: 0.3,
+            policeDodged: 0,
+            combo: 0,
+            comboTimer: 0
+        };
+
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height - 150,
+            width: 40,
+            height: 70,
+            angle: 0,
+            velocityX: 0,
+            velocityY: 0,
+            color: '#ff0000'
+        };
+
+        const keys = {
+            left: false,
+            right: false,
+            up: false,
+            down: false,
+            space: false
+        };
+
+        const obstacles = [];
+        const police = [];
+        const buildings = [];
+        const powerUps = [];
+        const particles = [];
+        const roadMarkers = [];
+
+        let lastSpawnTime = 0;
+        let lastPoliceSpawn = 0;
+        let cameraShake = 0;
+        let gameTime = 0;
+
+        // Initialize buildings
+        for (let i = 0; i < 20; i++) {
+            buildings.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height * 2 - canvas.height,
+                width: 60 + Math.random() * 100,
+                height: 80 + Math.random() * 150,
+                color: `hsl(${200 + Math.random() * 40}, 30%, ${30 + Math.random() * 20}%)`
+            });
+        }
+
+        // Initialize road markers
+        for (let i = 0; i < 30; i++) {
+            roadMarkers.push({
+                x: canvas.width / 2 - 10 + Math.random() * 20,
+                y: i * 50,
+                width: 10,
+                height: 30
+            });
+        }
+
+        function spawnObstacle() {
+            const types = ['car', 'barrier', 'cone'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            obstacles.push({
+                x: Math.random() * (canvas.width - 100) + 50,
+                y: -100,
+                width: type === 'cone' ? 20 : 40,
+                height: type === 'cone' ? 30 : 60,
+                speed: 3 + Math.random() * 2,
+                type: type,
+                color: type === 'cone' ? '#ff6600' : '#' + Math.floor(Math.random()*16777215).toString(16)
+            });
+        }
+
+        function spawnPolice() {
+            const side = Math.random() > 0.5 ? 'left' : 'right';
+            police.push({
+                x: side === 'left' ? -80 : canvas.width + 80,
+                y: Math.random() * (canvas.height - 200) + 100,
+                width: 45,
+                height: 75,
+                speed: 4 + Math.random() * 3,
+                targetX: player.x,
+                targetY: player.y,
+                color: '#0066ff',
+                sirens: true,
+                sirenTimer: 0
+            });
+        }
+
+        function spawnPowerUp() {
+            const types = ['health', 'speed', 'shield'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            powerUps.push({
+                x: Math.random() * (canvas.width - 60) + 30,
+                y: -50,
+                width: 30,
+                height: 30,
+                speed: 3,
+                type: type,
+                rotation: 0
+            });
+        }
+
+        function createParticle(x, y, color) {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    size: Math.random() * 5 + 2,
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.02;
+                p.vy += 0.2;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function checkCollision(obj1, obj2) {
+            return obj1.x < obj2.x + obj2.width &&
+                   obj1.x + obj1.width > obj2.x &&
+                   obj1.y < obj2.y + obj2.height &&
+                   obj1.y + obj1.height > obj2.y;
+        }
+
+        function drawCar(x, y, width, height, angle, color, isPolice = false) {
+            ctx.save();
+            ctx.translate(x + width/2, y + height/2);
+            ctx.rotate(angle);
+            
+            // Car body
+            ctx.fillStyle = color;
+            ctx.fillRect(-width/2, -height/2, width, height);
+            
+            // Windows
+            ctx.fillStyle = isPolice ? '#00ffff' : '#333';
+            ctx.fillRect(-width/2 + 5, -height/2 + 5, width - 10, height/3);
+            
+            // Wheels
+            ctx.fillStyle = '#000';
+            ctx.fillRect(-width/2 - 5, -height/2 + 5, 5, 15);
+            ctx.fillRect(width/2, -height/2 + 5, 5, 15);
+            ctx.fillRect(-width/2 - 5, height/2 - 20, 5, 15);
+            ctx.fillRect(width/2, height/2 - 20, 5, 15);
+            
+            // Police sirens
+            if (isPolice) {
+                const sirenColor = Math.floor(Date.now() / 100) % 2 === 0 ? '#ff0000' : '#0000ff';
+                ctx.fillStyle = sirenColor;
+                ctx.beginPath();
+                ctx.arc(0, -height/2, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        function drawBuilding(building) {
+            ctx.fillStyle = building.color;
+            ctx.fillRect(building.x, building.y, building.width, building.height);
+            
+            // Windows
+            ctx.fillStyle = 'rgba(255, 255, 150, 0.6)';
+            for (let i = 0; i < building.height; i += 25) {
+                for (let j = 0; j < building.width; j += 20) {
+                    if (Math.random() > 0.3) {
+                        ctx.fillRect(building.x + j + 5, building.y + i + 5, 10, 15);
+                    }
+                }
+            }
+        }
+
+        function drawRoad() {
+            // Road surface with gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#555');
+            gradient.addColorStop(1, '#333');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Road markers
+            ctx.fillStyle = '#ffff00';
+            roadMarkers.forEach(marker => {
+                ctx.fillRect(marker.x, marker.y, marker.width, marker.height);
+            });
+        }
+
+        function drawMinimap() {
+            minimapCtx.fillStyle = 'rgba(50, 50, 50, 0.8)';
+            minimapCtx.fillRect(0, 0, 200, 200);
+            
+            // Player
+            minimapCtx.fillStyle = '#00ff00';
+            minimapCtx.fillRect(95, 95, 10, 10);
+            
+            // Police
+            minimapCtx.fillStyle = '#0066ff';
+            police.forEach(p => {
+                const mx = (p.x / canvas.width) * 200;
+                const my = (p.y / canvas.height) * 200;
+                if (mx >= 0 && mx <= 200 && my >= 0 && my <= 200) {
+                    minimapCtx.fillRect(mx - 3, my - 3, 6, 6);
+                }
+            });
+            
+            // Obstacles
+            minimapCtx.fillStyle = '#ff0000';
+            obstacles.forEach(o => {
+                const mx = (o.x / canvas.width) * 200;
+                const my = (o.y / canvas.height) * 200;
+                if (mx >= 0 && mx <= 200 && my >= 0 && my <= 200) {
+                    minimapCtx.fillRect(mx - 2, my - 2, 4, 4);
+                }
+            });
+
+            // PowerUps
+            minimapCtx.fillStyle = '#ffff00';
+            powerUps.forEach(pu => {
+                const mx = (pu.x / canvas.width) * 200;
+                const my = (pu.y / canvas.height) * 200;
+                if (mx >= 0 && mx <= 200 && my >= 0 && my <= 200) {
+                    minimapCtx.fillRect(mx - 2, my - 2, 4, 4);
+                }
+            });
+        }
+
+        function update() {
+            if (game.state !== 'playing') return;
+            
+            gameTime++;
+            game.distance += game.speed / 10;
+            
+            // Update combo timer
+            if (game.combo > 0) {
+                game.comboTimer--;
+                if (game.comboTimer <= 0) {
+                    game.combo = 0;
+                    document.getElementById('comboDisplay').classList.add('hidden');
+                }
+            }
+            
+            // Player movement
+            if (keys.left) player.angle -= 0.08;
+            if (keys.right) player.angle += 0.08;
+            
+            if (keys.up && game.speed < game.maxSpeed) {
+                game.speed += game.acceleration;
+            } else if (!keys.up && game.speed > 0) {
+                game.speed -= game.deceleration;
+            }
+            
+            if (keys.down && game.speed > 0) {
+                game.speed -= game.deceleration * 2;
+            }
+            
+            if (keys.space && game.speed > 20) {
+                game.speed -= 1;
+                player.angle += (Math.random() - 0.5) * 0.15;
+                if (Math.random() > 0.7) {
+                    createParticle(player.x + player.width/2, player.y + player.height, '#888');
+                }
+            }
+            
+            player.velocityX = Math.sin(player.angle) * game.speed * 0.1;
+            player.velocityY = -Math.cos(player.angle) * game.speed * 0.05;
+            
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+            
+            // Keep player on screen
+            player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+            player.y = Math.max(50, Math.min(canvas.height - player.height - 50, player.y));
+            
+            // Update road markers
+            roadMarkers.forEach(marker => {
+                marker.y += game.speed * 0.3;
+                if (marker.y > canvas.height) {
+                    marker.y = -50;
+                    marker.x = canvas.width / 2 - 10 + Math.random() * 20;
+                }
+            });
+            
+            // Update buildings
+            buildings.forEach(building => {
+                building.y += game.speed * 0.15;
+                if (building.y > canvas.height) {
+                    building.y = -building.height;
+                    building.x = Math.random() * canvas.width;
+                }
+            });
+            
+            // Spawn obstacles
+            if (gameTime - lastSpawnTime > 60 - Math.min(game.distance / 100, 40)) {
+                spawnObstacle();
+                lastSpawnTime = gameTime;
+                
+                if (Math.random() > 0.9) {
+                    spawnPowerUp();
+                }
+            }
+            
+            // Spawn police
+            if (gameTime - lastPoliceSpawn > 180 - Math.min(game.distance / 50, 100)) {
+                spawnPolice();
+                lastPoliceSpawn = gameTime;
+            }
+            
+            // Update obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.y += obs.speed + game.speed * 0.2;
+                
+                if (checkCollision(player, obs)) {
+                    game.health -= obs.type === 'cone' ? 5 : 15;
+                    createParticle(obs.x, obs.y, obs.color);
+                    cameraShake = 10;
+                    obstacles.splice(i, 1);
+                    game.combo = 0;
+                    document.getElementById('comboDisplay').classList.add('hidden');
+                    
+                    if (game.health <= 0) {
+                        gameOver();
+                    }
+                } else if (obs.y > canvas.height) {
+                    obstacles.splice(i, 1);
+                    game.score += 10;
+                    game.combo++;
+                    game.comboTimer = 180;
+                    
+                    if (game.combo > 1) {
+                        document.getElementById('comboDisplay').classList.remove('hidden');
+                        document.getElementById('comboValue').textContent = game.combo;
+                        game.score += game.combo * 5;
+                    }
+                }
+            }
+            
+            // Update police
+            for (let i = police.length - 1; i >= 0; i--) {
+                const cop = police[i];
+                
+                const dx = player.x - cop.x;
+                const dy = player.y - cop.y;
+                const angle = Math.atan2(dy, dx);
+                
+                cop.x += Math.cos(angle) * cop.speed;
+                cop.y += Math.sin(angle) * cop.speed;
+                
+                if (checkCollision(player, cop)) {
+                    game.health -= 20;
+                    createParticle(cop.x, cop.y, '#0066ff');
+                    cameraShake = 15;
+                    police.splice(i, 1);
+                    
+                    if (game.health <= 0) {
+                        gameOver();
+                    }
+                } else if (cop.x < -100 || cop.x > canvas.width + 100 || 
+                           cop.y < -100 || cop.y > canvas.height + 100) {
+                    police.splice(i, 1);
+                    game.policeDodged++;
+                    game.score += 50;
+                }
+            }
+            
+            // Update power-ups
+            for (let i = powerUps.length - 1; i >= 0; i--) {
+                const pu = powerUps[i];
+                pu.y += pu.speed + game.speed * 0.2;
+                pu.rotation += 0.1;
+                
+                if (checkCollision(player, pu)) {
+                    if (pu.type === 'health') {
+                        game.health = Math.min(100, game.health + 30);
+                        showNotification('HEALTH +30');
+                    } else if (pu.type === 'speed') {
+                        game.maxSpeed = 250;
+                        setTimeout(() => game.maxSpeed = 200, 5000);
+                        showNotification('SPEED BOOST!');
+                    } else if (pu.type === 'shield') {
+                        game.health = 100;
+                        showNotification('SHIELD ACTIVE!');
+                    }
+                    
+                    createParticle(pu.x, pu.y, '#00ff00');
+                    powerUps.splice(i, 1);
+                    game.score += 25;
+                } else if (pu.y > canvas.height) {
+                    powerUps.splice(i, 1);
+                }
+            }
+            
+            updateParticles();
+            
+            if (cameraShake > 0) cameraShake--;
+            
+            // Update UI
+            document.getElementById('score').textContent = Math.floor(game.score);
+            document.getElementById('distance').textContent = Math.floor(game.distance);
+            document.getElementById('police').textContent = game.policeDodged;
+            document.getElementById('speedValue').textContent = Math.floor(game.speed);
+            document.getElementById('healthFill').style.width = game.health + '%';
+        }
+
+        function draw() {
+            ctx.save();
+            
+            // Camera shake
+            if (cameraShake > 0) {
+                ctx.translate(
+                    (Math.random() - 0.5) * cameraShake,
+                    (Math.random() - 0.5) * cameraShake
+                );
+            }
+            
+            // Draw sky gradient
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height / 2);
+            skyGradient.addColorStop(0, '#87CEEB');
+            skyGradient.addColorStop(1, '#E0F6FF');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height / 2);
+            
+            // Draw buildings
+            buildings.forEach(drawBuilding);
+            
+            // Draw road
+            drawRoad();
+            
+            // Draw power-ups
+            powerUps.forEach(pu => {
+                ctx.save();
+                ctx.translate(pu.x + pu.width/2, pu.y + pu.height/2);
+                ctx.rotate(pu.rotation);
+                
+                const colors = {
+                    health: '#00ff00',
+                    speed: '#ffff00',
+                    shield: '#00ffff'
+                };
+                
+                ctx.fillStyle = colors[pu.type];
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = colors[pu.type];
+                ctx.beginPath();
+                ctx.arc(0, 0, pu.width/2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                // Icon
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const icons = { health: '+', speed: '»', shield: '◈' };
+                ctx.fillText(icons[pu.type], 0, 0);
+                
+                ctx.restore();
+            });
+            
+            // Draw obstacles
+            obstacles.forEach(obs => {
+                if (obs.type === 'cone') {
+                    ctx.fillStyle = obs.color;
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + obs.width/2, obs.y);
+                    ctx.lineTo(obs.x, obs.y + obs.height);
+                    ctx.lineTo(obs.x + obs.width, obs.y + obs.height);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(obs.x + 5, obs.y + 15, obs.width - 10, 5);
+                } else {
+                    drawCar(obs.x, obs.y, obs.width, obs.height, 0, obs.color);
+                }
+            });
+            
+            // Draw police
+            police.forEach(cop => {
+                drawCar(cop.x, cop.y, cop.width, cop.height, 
+                    Math.atan2(player.y - cop.y, player.x - cop.x) + Math.PI/2, 
+                    cop.color, true);
+            });
+            
+            // Draw player
+            drawCar(player.x, player.y, player.width, player.height, player.angle, player.color);
+            
+            // Draw particles
+            drawParticles();
+            
+            ctx.restore();
+            
+            // Draw minimap
+            drawMinimap();
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (game.state === 'playing') {
+                update();
+                draw();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            game.state = 'playing';
+            game.score = 0;
+            game.distance = 0;
+            game.health = 100;
+            game.speed = 0;
+            game.policeDodged = 0;
+            game.combo = 0;
+            game.comboTimer = 0;
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 150;
+            player.angle = 0;
+            obstacles.length = 0;
+            police.length = 0;
+            powerUps.length = 0;
+            particles.length = 0;
+            gameTime = 0;
+            lastSpawnTime = 0;
+            lastPoliceSpawn = 0;
+            cameraShake = 0;
+        }
+
+        function gameOver() {
+            game.state = 'gameOver';
+            document.getElementById('finalScore').textContent = Math.floor(game.score);
+            document.getElementById('finalDistance').textContent = Math.floor(game.distance);
+            document.getElementById('finalPolice').textContent = game.policeDodged;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        function showNotification(text) {
+            const notification = document.createElement('div');
+            notification.className = 'power-up-notification';
+            notification.textContent = text;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 1000);
+        }
+
+        // Event Listeners
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') keys.left = true;
+            if (e.key === 'ArrowRight') keys.right = true;
+            if (e.key === 'ArrowUp') keys.up = true;
+            if (e.key === 'ArrowDown') keys.down = true;
+            if (e.key === ' ') {
+                keys.space = true;
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft') keys.left = false;
+            if (e.key === 'ArrowRight') keys.right = false;
+            if (e.key === 'ArrowUp') keys.up = false;
+            if (e.key === 'ArrowDown') keys.down = false;
+            if (e.key === ' ') keys.space = false;
+        });
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            startGame();
+        });
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            player.x = canvas.width / 2;
+        });
+
+        // Start game loop
+        gameLoop();
+    </script>
+</body>
+</html>
